@@ -10,6 +10,7 @@ import {
   deleteMedia
 } from "@/features/media/api";
 import type { Media, MediaUpsertInput } from "@/features/media/types";
+import { isAxiosError } from "axios";
 
 import {
   Sheet,
@@ -168,14 +169,45 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
     return "";
   };
 
+  // const createMut = useMutation({
+  //   mutationFn: createMedia,
+  //   onSuccess: () => {
+  //     toast.success("Media created");
+  //     qc.invalidateQueries({ queryKey: ["media"] });
+  //     onOpenChange(false);
+  //   },
+  //   onError: () => toast.error("Could not create media")
+  // });
+
   const createMut = useMutation({
     mutationFn: createMedia,
+
     onSuccess: () => {
       toast.success("Media created");
       qc.invalidateQueries({ queryKey: ["media"] });
       onOpenChange(false);
     },
-    onError: () => toast.error("Could not create media")
+
+    onError: (error: unknown) => {
+      if (isAxiosError(error)) {
+        console.log("Status:", error.response?.status);
+        console.log("Backend response:", error.response?.data);
+
+        toast.error(
+          error.response?.data?.message ||
+            error.response?.data?.error ||
+            "Could not create media",
+        );
+
+        return;
+      }
+
+      console.error("Create media error:", error);
+
+      toast.error(
+        error instanceof Error ? error.message : "Could not create media",
+      );
+    },
   });
 
   const updateMut = useMutation({
@@ -199,7 +231,41 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
     onError: () => toast.error("Could not delete")
   });
 
-  const submit = async () => {
+  // const submit = async () => {
+  //   if (
+  //     !form.title.trim() ||
+  //     !form.description.trim() ||
+  //     !form.type ||
+  //     !form.author.trim() ||
+  //     !form.tag.trim() ||
+  //     !form.link.trim() ||
+  //     !form.dateCreated
+  //   ) {
+  //     toast.error("Please fill all required fields");
+  //     return;
+  //   }
+
+  //   if (mode === "create") {
+  //     createMut.mutate({
+  //       ...form,
+  //       coverImage: coverImageFile,
+  //       images: galleryImages
+  //     });
+  //     return;
+  //   }
+
+  //   if (!mediaId) return;
+  //   updateMut.mutate({
+  //     id: mediaId,
+  //     data: {
+  //       ...form,
+  //       coverImage: coverImageFile ?? undefined,
+  //       images: galleryImages
+  //     }
+  //   });
+  // };
+
+  const submit = () => {
     if (
       !form.title.trim() ||
       !form.description.trim() ||
@@ -213,28 +279,42 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
       return;
     }
 
-    if (mode === "create") {
-      createMut.mutate({
-        ...form,
-        coverImage: coverImageFile,
-        images: galleryImages
-      });
+    if (mode === "create" && !coverImageFile) {
+      toast.error("Please upload a cover image");
       return;
     }
 
-    if (!mediaId) return;
+    const payload: MediaUpsertInput = {
+      ...form,
+      title: form.title.trim(),
+      description: form.description.trim(),
+      author: form.author.trim(),
+      tag: form.tag.trim(),
+      link: form.link.trim(),
+      images: form.type === "image" ? galleryImages : [],
+      coverImage: coverImageFile ?? undefined,
+    };
+
+    if (mode === "create") {
+      createMut.mutate(payload);
+      return;
+    }
+
+    if (!mediaId) {
+      toast.error("Media ID is missing");
+      return;
+    }
+
     updateMut.mutate({
       id: mediaId,
-      data: {
-        ...form,
-        coverImage: coverImageFile ?? undefined,
-        images: galleryImages
-      }
+      data: payload,
     });
   };
-
+  
   const saving = createMut.isPending || updateMut.isPending;
   const showGallery = form.type === "image";
+
+
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
