@@ -7,7 +7,7 @@ import {
   createMedia,
   editMedia,
   getMedia,
-  deleteMedia
+  deleteMedia,
 } from "@/features/media/api";
 import type { Media, MediaUpsertInput } from "@/features/media/types";
 import { isAxiosError } from "axios";
@@ -17,7 +17,7 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetDescription
+  SheetDescription,
 } from "@/components/ui/sheet";
 
 import {
@@ -29,7 +29,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger
+  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,7 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue
+  SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -57,20 +57,24 @@ type Props = {
 export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
   const qc = useQueryClient();
   const [editing, setEditing] = React.useState(mode === "create");
-  
+
   // Cover image state
   const [coverImageFile, setCoverImageFile] = React.useState<File | null>(null);
-  const [coverImagePreview, setCoverImagePreview] = React.useState<string | null>(null);
+  const [coverImagePreview, setCoverImagePreview] = React.useState<
+    string | null
+  >(null);
   const coverFileInputRef = React.useRef<HTMLInputElement>(null);
-  
+
   // Gallery images state (mix of URLs and new Files)
-  const [galleryImages, setGalleryImages] = React.useState<(File | string)[]>([]);
+  const [galleryImages, setGalleryImages] = React.useState<(File | string)[]>(
+    [],
+  );
   const galleryFileInputRef = React.useRef<HTMLInputElement>(null);
 
   const mediaQuery = useQuery({
     queryKey: ["media", mediaId],
     queryFn: () => getMedia(String(mediaId)),
-    enabled: open && mode === "view" && !!mediaId
+    enabled: open && mode === "view" && !!mediaId,
   });
 
   const initialForm: MediaUpsertInput = React.useMemo(
@@ -83,9 +87,9 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
       link: "",
       dateCreated: "",
       coverImage: null,
-      images: []
+      images: [],
     }),
-    []
+    [],
   );
 
   const [form, setForm] = React.useState<MediaUpsertInput>(initialForm);
@@ -106,14 +110,14 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
       const m = mediaQuery.data as Media;
       setEditing(false);
       setCoverImageFile(null);
-      
+
       // Set existing cover image preview
       if (m.coverImage) {
         setCoverImagePreview(m.coverImage);
       } else {
         setCoverImagePreview(null);
       }
-      
+
       // Set existing gallery images
       setGalleryImages(m.images || []);
 
@@ -126,7 +130,7 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
         link: m.link || m.videoLink || m.blogLink || "",
         dateCreated: m.dateCreated ? m.dateCreated.split("T")[0] : "",
         coverImage: null,
-        images: m.images || []
+        images: m.images || [],
       });
     }
   }, [open, mode, mediaQuery.data, initialForm]);
@@ -151,7 +155,9 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
     }
   };
 
-  const handleGalleryImagesUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleGalleryImagesUpload = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const uploadedFiles = Array.from(e.target.files || []);
     setGalleryImages((prev) => [...prev, ...uploadedFiles]);
   };
@@ -218,7 +224,7 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
       qc.invalidateQueries({ queryKey: ["media", mediaId] });
       onOpenChange(false);
     },
-    onError: () => toast.error("Could not update media")
+    onError: () => toast.error("Could not update media"),
   });
 
   const deleteMut = useMutation({
@@ -228,7 +234,7 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
       qc.invalidateQueries({ queryKey: ["media"] });
       onOpenChange(false);
     },
-    onError: () => toast.error("Could not delete")
+    onError: () => toast.error("Could not delete"),
   });
 
   // const submit = async () => {
@@ -265,56 +271,56 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
   //   });
   // };
 
-  const submit = () => {
-    if (
-      !form.title.trim() ||
-      !form.description.trim() ||
-      !form.type ||
-      !form.author.trim() ||
-      !form.tag.trim() ||
-      !form.link.trim() ||
-      !form.dateCreated
-    ) {
-      toast.error("Please fill all required fields");
-      return;
-    }
+ const submit = () => {
+   if (
+     !form.title.trim() ||
+     !form.description.trim() ||
+     !form.type ||
+     !form.author.trim() ||
+     !form.tag.trim() ||
+     !form.link.trim() ||
+     !form.dateCreated
+   ) {
+     toast.error("Please fill all required fields");
+     return;
+   }
 
-    if (mode === "create" && !coverImageFile) {
-      toast.error("Please upload a cover image");
-      return;
-    }
+   if (mode === "create" && !coverImageFile) {
+     toast.error("Please upload a cover image");
+     return;
+   }
 
-    const payload: MediaUpsertInput = {
-      ...form,
-      title: form.title.trim(),
-      description: form.description.trim(),
-      author: form.author.trim(),
-      tag: form.tag.trim(),
-      link: form.link.trim(),
-      images: form.type === "image" ? galleryImages : [],
-      coverImage: coverImageFile ?? undefined,
-    };
+   const payload: MediaUpsertInput = {
+     ...form,
+     title: form.title.trim(),
+     description: form.description.trim(),
+     author: form.author.trim(),
+     tag: form.tag.trim(),
+     link: form.link.trim(),
 
-    if (mode === "create") {
-      createMut.mutate(payload);
-      return;
-    }
+     coverImage: coverImageFile ?? undefined,
 
-    if (!mediaId) {
-      toast.error("Media ID is missing");
-      return;
-    }
+     images: form.type === "image" ? galleryImages : undefined,
+   };
 
-    updateMut.mutate({
-      id: mediaId,
-      data: payload,
-    });
-  };
-  
+   if (mode === "create") {
+     createMut.mutate(payload);
+     return;
+   }
+
+   if (!mediaId) {
+     toast.error("Media ID is missing");
+     return;
+   }
+
+   updateMut.mutate({
+     id: mediaId,
+     data: payload,
+   });
+ };
+
   const saving = createMut.isPending || updateMut.isPending;
   const showGallery = form.type === "image";
-
-
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -372,7 +378,7 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
                               deleteMut.mutate(mediaId);
                             }}
                             className={cn(
-                              "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              "bg-destructive text-destructive-foreground hover:bg-destructive/90",
                             )}
                           >
                             Delete
@@ -396,7 +402,7 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
                       "w-32 h-32 rounded-lg border-2 border-dashed overflow-hidden transition-colors",
                       editing
                         ? "border-muted-foreground/25 hover:border-muted-foreground/50"
-                        : "border-muted-foreground/25"
+                        : "border-muted-foreground/25",
                     )}
                   >
                     {coverImagePreview ? (
@@ -554,7 +560,7 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
                           alt={`Gallery ${index + 1}`}
                           className="w-full h-24 object-cover rounded-lg border"
                         />
-                        
+
                         {editing && (
                           <button
                             type="button"
@@ -564,7 +570,7 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
                             <X className="w-3 h-3" />
                           </button>
                         )}
-                        
+
                         <div className="absolute bottom-1 left-1">
                           <Badge variant="secondary" className="text-xs">
                             {typeof image === "string" ? "Existing" : "New"}
@@ -587,7 +593,8 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
                       Add Images
                     </Button>
                     <span className="text-xs text-muted-foreground">
-                      {galleryImages.length} image{galleryImages.length !== 1 ? "s" : ""}
+                      {galleryImages.length} image
+                      {galleryImages.length !== 1 ? "s" : ""}
                     </span>
                   </div>
                 )}
