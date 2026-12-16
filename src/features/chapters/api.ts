@@ -1,10 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // src/features/chapters/api.ts
 import { api } from "@/lib/api/client";
 import type {
   Chapter,
   ChapterCategory,
   ChapterEvent,
-  ChapterLead
+  ChapterLead,
 } from "./types";
 
 type ApiListResponse<T> = T[] | { data?: T[] } | { data?: { data?: T[] } };
@@ -101,14 +102,14 @@ export async function deleteChapterCategory(id: string) {
 export async function getChapters(
   page: number = 1,
   limit: number = 10,
-  filters?: { state?: string } 
+  filters?: { state?: string },
 ): Promise<ChapterPagedResponse> {
   const params = new URLSearchParams();
   params.set("page", String(page));
   params.set("limit", String(limit));
 
   if (filters?.state) {
-    params.set("state", filters.state); 
+    params.set("state", filters.state);
   }
 
   const res = await api.get(`/chapters/member-chapters?${params.toString()}`);
@@ -143,8 +144,8 @@ export async function publishChapter(payload: {
   id: string;
   categoryId?: string;
 }) {
-  return api.patch(
-    `/chapters/categories/${payload.categoryId}/member-chapters/${payload.id}/publish`
+  return api.put(
+    `/chapters/categories/${payload.categoryId}/member-chapters/${payload.id}/publish`,
   );
 }
 
@@ -153,8 +154,8 @@ export async function archiveChapter(payload: {
   id: string;
   categoryId?: string;
 }) {
-  return api.patch(
-    `/chapters/categories/${payload.categoryId}/member-chapters/${payload.id}/archive`
+  return api.put(
+    `/chapters/categories/${payload.categoryId}/member-chapters/${payload.id}/archive`,
   );
 }
 
@@ -163,10 +164,10 @@ export async function archiveChapter(payload: {
 ============================ */
 
 export async function getChapterEvents(
-  chapterId: string
+  chapterId: string,
 ): Promise<ChapterEvent[]> {
   const res: ApiListResponse<ChapterEvent> = await api.get(
-    `/chapters/events/${chapterId}`
+    `/chapters/events/${chapterId}`,
   );
   return normalizeList<ChapterEvent>(res);
 }
@@ -177,7 +178,7 @@ export async function getChapterEvent(id: string): Promise<ChapterEvent> {
 
 export async function addChapterEvent(input: FormData) {
   return api.post(`/chapters/events`, input, {
-    headers: { "Content-Type": "multipart/form-data" }
+    headers: { "Content-Type": "multipart/form-data" },
   });
 }
 
@@ -186,31 +187,31 @@ export async function editChapterEvent(payload: {
   data: FormData;
 }) {
   return api.put(`/chapters/event/${payload.id}`, payload.data, {
-    headers: { "Content-Type": "multipart/form-data" }
+    headers: { "Content-Type": "multipart/form-data" },
   });
 }
 
 export async function publishChapterEvent(id: string) {
-  return api.patch(`/chapters/event/${id}/publish`);
+  return api.put(`/chapters/event/${id}/publish`);
 }
 
 export async function archiveChapterEvent(id: string) {
-  return api.patch(`/chapters/event/${id}/archive`);
+  return api.put(`/chapters/event/${id}/archive`);
 }
 
 export async function deleteChapterEvent(id: string) {
   return api.delete(`/chapters/event/${id}`);
 }
 
-/* ============================
+/* 
   CHAPTER LEADS
-============================ */
+ */
 
 export async function getChapterLeads(
-  chapterId: string
+  chapterId: string,
 ): Promise<ChapterLead[]> {
   const res: ApiListResponse<ChapterLead> = await api.get(
-    `/chapters/chapterLeads/${chapterId}`
+    `/chapters/chapterLeads/${chapterId}`,
   );
   return normalizeList<ChapterLead>(res);
 }

@@ -84,13 +84,28 @@ const Modules = ({
               {mod.title || `Module ${mi + 1}`}
             </span>
             <div className="flex items-center gap-3">
-              <button
+              {/* <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   removeModule(mi);
                 }}
                 className="text-xs text-destructive hover:opacity-80 font-medium"
+              >
+                Remove
+              </button> */}
+
+              <button
+                type="button"
+                disabled={isDisabled}
+                onClick={(e) => {
+                  e.stopPropagation();
+
+                  if (!isDisabled) {
+                    removeModule(mi);
+                  }
+                }}
+                className="text-xs text-destructive hover:opacity-80 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Remove
               </button>
@@ -181,7 +196,6 @@ const Modules = ({
                 labelClass={labelClass}
                 isDisabled={isDisabled}
               />
-
             </div>
           )}
         </div>
