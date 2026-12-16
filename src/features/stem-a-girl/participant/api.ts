@@ -1,15 +1,35 @@
-// src/features/stem-a-girl/participants/api.ts
-//
-// MOCK API using dummy data. When the backend is ready, keep the same
-// function name and return type, replace the body with a real call
-// (same style as ../courses/api.ts), and delete ../shared/dummy-learners.ts.
+import { api } from "@/lib/api/client";
 
-import type { Participant } from "./types";
-import { dummyLearners } from "../shared/dummy-learners";
+import type {
+  ParticipantReport,
+  ParticipantQueryParams,
+  ParticipantExportParams,
+} from "./report-types";
 
-const delay = (ms = 400) => new Promise((resolve) => setTimeout(resolve, ms));
+const PARTICIPANTS_PATH = "/lms-admin/participants";
 
-export async function getParticipants(): Promise<Participant[]> {
-  await delay();
-  return dummyLearners.map((p) => ({ ...p }));
+// Get participants, summary and pagination
+export async function getParticipants(
+  params: ParticipantQueryParams = {},
+): Promise<ParticipantReport> {
+  return api.get<ParticipantReport>(PARTICIPANTS_PATH, {
+    params,
+  });
+}
+
+// Export filtered participants as CSV
+export async function exportParticipants(
+  params: ParticipantExportParams = {},
+): Promise<Blob> {
+  return api.get<Blob>(`${PARTICIPANTS_PATH}/export`, {
+    params,
+    responseType: "blob",
+  });
+}
+
+// Permanently delete a participant
+export async function deleteParticipant(learnerId: string): Promise<null> {
+  return api.delete<null>(
+    `${PARTICIPANTS_PATH}/${encodeURIComponent(learnerId)}`,
+  );
 }

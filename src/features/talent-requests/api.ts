@@ -27,7 +27,7 @@ export async function getTalentRequest(id: string): Promise<TalentRequest> {
 
 // Create
 export async function createTalentRequest(
-  data: CreateTalentRequestInput
+  data: CreateTalentRequestInput,
 ): Promise<TalentRequest> {
   return (await api.post("/talent-request", data)) as TalentRequest;
 }
@@ -35,7 +35,7 @@ export async function createTalentRequest(
 // Update (full or partial)
 export async function updateTalentRequest(
   id: string,
-  data: UpdateTalentRequestInput
+  data: UpdateTalentRequestInput,
 ): Promise<TalentRequest> {
   return (await api.put(`/talent-request/${id}`, data)) as TalentRequest;
 }
@@ -45,7 +45,7 @@ export async function updateTalentRequestStatus(args: {
   status: TalentRequestStatus;
 }): Promise<TalentRequest> {
   return await api.patch(`/talent-request/${args.id}/status`, {
-    status: args.status
+    status: args.status,
   });
 }
 

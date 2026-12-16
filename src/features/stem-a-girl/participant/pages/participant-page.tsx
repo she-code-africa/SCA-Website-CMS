@@ -1,20 +1,33 @@
-// src/features/stem-a-girl/participants/pages/participant-page.tsx
+
 
 "use client";
 
 import * as React from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
+
 import { TableShell } from "@/components/templates/table-shell";
 import { TableFrame } from "@/components/templates/table-frame";
+
 import { TablePagination } from "@/features/stem-a-girl/shared/table-pagination";
-import { downloadCsv, fmtDate } from "@/features/stem-a-girl/shared/format";
-import { getParticipants } from "../api";
-import { DEFAULT_PARTICIPANT_FILTERS } from "../types";
-import type { ParticipantFilters } from "../types";
-import { applyParticipantFilters } from "../utils";
+
+import { getCourses } from "@/features/stem-a-girl/courses/api";
+
+import { getParticipants, exportParticipants } from "../api";
+
+import {
+  DEFAULT_PARTICIPANT_FILTERS,
+  type ParticipantFilters,
+} from "../report-types";
+
+import {
+  buildParticipantParams,
+  downloadParticipantCsv,
+} from "../report-utils";
+
 import { ParticipantFilterBar } from "../components/participant-filter-bar";
 import { ParticipantsTable } from "../components/participants-table";
+
 import {
   MobileParticipantCard,
   MobileParticipantSkeletonCard,
@@ -26,62 +39,107 @@ export default function ParticipantPage() {
   const [filters, setFilters] = React.useState<ParticipantFilters>(
     DEFAULT_PARTICIPANT_FILTERS,
   );
+
   const [page, setPage] = React.useState(1);
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ["participants"],
-    queryFn: getParticipants,
+  // ─── Prepare backend filters ──────────────────────
+
+  const filterParams = React.useMemo(
+    () => buildParticipantParams(filters),
+    [filters],
+  );
+
+  const invalidDateRange =
+    filters.enrolled === "custom" &&
+    !!filters.dateFrom &&
+    !!filters.dateTo &&
+    filters.dateFrom > filters.dateTo;
+
+  const queryParams = React.useMemo(
+    () => ({
+      ...filterParams,
+      page,
+      limit: PAGE_SIZE,
+    }),
+    [filterParams, page],
+  );
+
+  // ─── Fetch participants ───────────────────────────
+
+  const { data, isLoading, isError, isFetching } = useQuery({
+    queryKey: ["participants", queryParams],
+    queryFn: () => getParticipants(queryParams),
+    enabled: !invalidDateRange,
     staleTime: 30_000,
+    retry: false,
   });
 
-  const participants = React.useMemo(
-    () => (Array.isArray(data) ? data : []),
-    [data],
-  );
-  const filtered = React.useMemo(
-    () => applyParticipantFilters(participants, filters),
-    [participants, filters],
+  // ─── Fetch real courses for the course filter ─────
+
+  const coursesQuery = useQuery({
+    queryKey: ["participant-course-options"],
+    queryFn: getCourses,
+    staleTime: 60_000,
+  });
+
+  const courseOptions = React.useMemo(
+    () =>
+      (coursesQuery.data ?? [])
+        .filter((course) => !!course._id)
+        .map((course) => ({
+          value: course._id,
+          label: course.title,
+        })),
+    [coursesQuery.data],
   );
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  // ─── Backend pagination ───────────────────────────
+
+  const participants = invalidDateRange ? [] : (data?.participants ?? []);
+
+  const totalParticipants = invalidDateRange
+    ? 0
+    : (data?.pagination.total ?? 0);
+
+  const totalPages = Math.max(1, data?.pagination.pages ?? 1);
+
   const currentPage = Math.min(page, totalPages);
-  const paged = filtered.slice(
-    (currentPage - 1) * PAGE_SIZE,
-    currentPage * PAGE_SIZE,
-  );
+
+  React.useEffect(() => {
+    if (data && page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [data, page, totalPages]);
+
+  // ─── Filters ──────────────────────────────────────
 
   const changeFilters = (next: ParticipantFilters) => {
     setFilters(next);
     setPage(1);
   };
 
+  // ─── Export ───────────────────────────────────────
+
+  const exportMut = useMutation({
+    mutationFn: () => exportParticipants(filterParams),
+
+    onSuccess: (blob) => {
+      downloadParticipantCsv(blob);
+
+      toast.success("Participants exported successfully");
+    },
+
+    onError: () => {
+      toast.error("Could not export participants");
+    },
+  });
+
   const handleExport = () => {
-    downloadCsv(
-      "shecode_participants.csv",
-      [
-        "Name",
-        "Email",
-        "Current Enrolled Course",
-        "Prior Completed Course",
-        "Age",
-        "Country",
-        "Status",
-        "Enrolled Date",
-        "Completion %",
-      ],
-      filtered.map((p) => [
-        p.name,
-        p.email,
-        p.course,
-        p.completedCourse ?? "None",
-        p.age,
-        p.country,
-        p.status,
-        fmtDate(p.enrolledDate),
-        `${p.completion}%`,
-      ]),
-    );
-    toast.success(`Exported ${filtered.length} participant(s)`);
+    if (invalidDateRange || exportMut.isPending) {
+      return;
+    }
+
+    exportMut.mutate();
   };
 
   return (
@@ -90,7 +148,7 @@ export default function ParticipantPage() {
       description="Manage and track registered learners across STEM programmes."
       right={
         <div className="text-sm text-muted-foreground">
-          {isLoading ? "Loading…" : `${filtered.length} participant(s)`}
+          {isLoading ? "Loading…" : `${totalParticipants} participant(s)`}
         </div>
       }
     >
@@ -101,20 +159,38 @@ export default function ParticipantPage() {
             onChange={changeFilters}
             onReset={() => changeFilters(DEFAULT_PARTICIPANT_FILTERS)}
             onExport={handleExport}
-            exportDisabled={isLoading || filtered.length === 0}
+            courseOptions={courseOptions}
+            coursesLoading={coursesQuery.isLoading}
+            isExporting={exportMut.isPending}
+            exportDisabled={
+              isLoading ||
+              isFetching ||
+              isError ||
+              invalidDateRange ||
+              totalParticipants === 0 ||
+              exportMut.isPending
+            }
           />
         </div>
+
+        {invalidDateRange && (
+          <p className="text-sm text-destructive">
+            The start date cannot be after the end date.
+          </p>
+        )}
+
         <div className="flex justify-end">
           <TablePagination
             currentPage={currentPage}
             totalPages={totalPages}
             onPrevious={() => setPage(Math.max(1, currentPage - 1))}
             onNext={() => setPage(Math.min(totalPages, currentPage + 1))}
-            isLoading={isLoading}
+            isLoading={isLoading || isFetching}
           />
         </div>
 
         {/* Mobile */}
+
         <div className="grid gap-3 md:hidden">
           {isLoading ? (
             Array.from({ length: 6 }).map((_, i) => (
@@ -124,8 +200,13 @@ export default function ParticipantPage() {
             <div className="text-center text-red-500">
               Failed to load participants
             </div>
-          ) : paged.length ? (
-            paged.map((p) => <MobileParticipantCard key={p._id} participant={p} />)
+          ) : participants.length ? (
+            participants.map((participant) => (
+              <MobileParticipantCard
+                key={participant.learnerId}
+                participant={participant}
+              />
+            ))
           ) : (
             <div className="text-center text-muted-foreground">
               No participants found
@@ -134,10 +215,11 @@ export default function ParticipantPage() {
         </div>
 
         {/* Desktop */}
+
         <div className="hidden md:block">
           <TableFrame>
             <ParticipantsTable
-              rows={paged}
+              rows={participants}
               isLoading={isLoading}
               isError={isError}
             />
