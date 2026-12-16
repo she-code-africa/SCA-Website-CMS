@@ -9,7 +9,7 @@ import type {
   ConsentStatus,
 } from "./report-types";
 
-const CONSENTS_PATH = "/internal/admin/consents";
+const CONSENTS_PATH = "/lms-admin/consents";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -128,7 +128,7 @@ function normalizeReport(
 export async function getConsentRecords(
   params: ConsentQueryParams = {},
 ): Promise<ConsentReport> {
-  const response = await api.get<unknown>(CONSENTS_PATH);
+  const response = await api.get<unknown>(CONSENTS_PATH, { params });
   return normalizeReport(response, params);
 }
 
