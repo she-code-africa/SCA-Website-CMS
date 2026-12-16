@@ -2,14 +2,18 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Upload, X, Image as ImageIcon, FileText, Video } from "lucide-react";
+import { Upload, X, Image as ImageIcon } from "lucide-react";
 import {
   createMedia,
   editMedia,
   getMedia,
   deleteMedia,
 } from "@/features/media/api";
-import type { Media, MediaUpsertInput } from "@/features/media/types";
+import type {
+  Media,
+  MediaType,
+  MediaUpsertInput,
+} from "@/features/media/types";
 import { isAxiosError } from "axios";
 
 import {
@@ -406,8 +410,6 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
                         : "border-muted-foreground/25",
                     )}
                   >
-
-
                     {coverImagePreview ? (
                       <Image
                         src={coverImagePreview}
@@ -480,7 +482,9 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
                 <label className="text-sm font-medium">Type *</label>
                 <Select
                   value={form.type}
-                  onValueChange={(v: any) => setForm({ ...form, type: v })}
+                  onValueChange={(v) =>
+                    setForm({ ...form, type: v as MediaType })
+                  }
                   disabled={!editing}
                 >
                   <SelectTrigger>
