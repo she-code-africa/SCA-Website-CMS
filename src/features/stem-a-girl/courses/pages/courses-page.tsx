@@ -287,12 +287,12 @@ export default function CoursesPage() {
   }, []);
 
   const openView = (c: Course) => {
-    setSelectedId(c.slug);
+    setSelectedId(c._id);
     setSheetMode("view");
     setSheetOpen(true);
   };
   const openEdit = (c: Course) => {
-    setSelectedId(c.slug);
+    setSelectedId(c._id);
     setSheetMode("view");
     setSheetOpen(true);
   };

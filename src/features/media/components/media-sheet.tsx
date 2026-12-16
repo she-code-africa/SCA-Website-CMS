@@ -46,6 +46,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils/utils";
+import Image from "next/image";
 
 type Props = {
   open: boolean;
@@ -271,53 +272,53 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
   //   });
   // };
 
- const submit = () => {
-   if (
-     !form.title.trim() ||
-     !form.description.trim() ||
-     !form.type ||
-     !form.author.trim() ||
-     !form.tag.trim() ||
-     !form.link.trim() ||
-     !form.dateCreated
-   ) {
-     toast.error("Please fill all required fields");
-     return;
-   }
+  const submit = () => {
+    if (
+      !form.title.trim() ||
+      !form.description.trim() ||
+      !form.type ||
+      !form.author.trim() ||
+      !form.tag.trim() ||
+      !form.link.trim() ||
+      !form.dateCreated
+    ) {
+      toast.error("Please fill all required fields");
+      return;
+    }
 
-   if (mode === "create" && !coverImageFile) {
-     toast.error("Please upload a cover image");
-     return;
-   }
+    if (mode === "create" && !coverImageFile) {
+      toast.error("Please upload a cover image");
+      return;
+    }
 
-   const payload: MediaUpsertInput = {
-     ...form,
-     title: form.title.trim(),
-     description: form.description.trim(),
-     author: form.author.trim(),
-     tag: form.tag.trim(),
-     link: form.link.trim(),
+    const payload: MediaUpsertInput = {
+      ...form,
+      title: form.title.trim(),
+      description: form.description.trim(),
+      author: form.author.trim(),
+      tag: form.tag.trim(),
+      link: form.link.trim(),
 
-     coverImage: coverImageFile ?? undefined,
+      coverImage: coverImageFile ?? undefined,
 
-     images: form.type === "image" ? galleryImages : undefined,
-   };
+      images: form.type === "image" ? galleryImages : undefined,
+    };
 
-   if (mode === "create") {
-     createMut.mutate(payload);
-     return;
-   }
+    if (mode === "create") {
+      createMut.mutate(payload);
+      return;
+    }
 
-   if (!mediaId) {
-     toast.error("Media ID is missing");
-     return;
-   }
+    if (!mediaId) {
+      toast.error("Media ID is missing");
+      return;
+    }
 
-   updateMut.mutate({
-     id: mediaId,
-     data: payload,
-   });
- };
+    updateMut.mutate({
+      id: mediaId,
+      data: payload,
+    });
+  };
 
   const saving = createMut.isPending || updateMut.isPending;
   const showGallery = form.type === "image";
@@ -405,10 +406,14 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
                         : "border-muted-foreground/25",
                     )}
                   >
+
+
                     {coverImagePreview ? (
-                      <img
+                      <Image
                         src={coverImagePreview}
                         alt="Cover preview"
+                        height={48}
+                        width={48}
                         className="w-full h-full object-cover"
                       />
                     ) : (
@@ -555,11 +560,14 @@ export function MediaSheet({ open, onOpenChange, mode, mediaId }: Props) {
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
                     {galleryImages.map((image, index) => (
                       <div key={index} className="relative group">
-                        <img
-                          src={getImagePreviewUrl(image)}
-                          alt={`Gallery ${index + 1}`}
-                          className="w-full h-24 object-cover rounded-lg border"
-                        />
+                        <figure className="w-full h-24 relative">
+                          <Image
+                            fill
+                            src={getImagePreviewUrl(image)}
+                            alt={`Gallery ${index + 1}`}
+                            className="w-full h-full object-cover rounded-lg border"
+                          />
+                        </figure>
 
                         {editing && (
                           <button

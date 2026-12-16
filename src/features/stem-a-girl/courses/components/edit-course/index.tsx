@@ -33,7 +33,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { isAxiosError } from "axios";
 
-import { getCourseWithRoadmap, updateCourse, deleteCourse } from "../../api";
+import { getCourse, updateCourse, deleteCourse } from "../../api";
 
 import type {
   Module,
@@ -116,13 +116,9 @@ function formatModules(modules: Module[]): CourseModule[] {
   );
 }
 
-const EditCoursePage = ({ id }: Props) => {
+const EditCoursePage = ({ id: courseId }: Props) => {
   const qc = useQueryClient();
   const router = useRouter();
-
-  // Temporarily disabled until admin authentication
-  // and access to complete course data are resolved.
-  const canManageCourse = true;
 
   const [editMode, setEditMode] = useState(false);
 
@@ -149,12 +145,12 @@ const EditCoursePage = ({ id }: Props) => {
     sanitizeModules,
   } = useCourseModules();
 
-  // ─── Fetch course details and roadmap ──────────────
+  // ─── Fetch full course details ──────────────
 
   const courseQuery = useQuery({
-    queryKey: ["course-roadmap", id],
-    queryFn: () => getCourseWithRoadmap(id),
-    enabled: !!id,
+    queryKey: ["course", courseId],
+    queryFn: () => getCourse(courseId),
+    enabled: !!courseId,
   });
 
   // ─── Populate course form ──────────────────────────
@@ -170,7 +166,7 @@ const EditCoursePage = ({ id }: Props) => {
       description: course.description ?? "",
       difficulty: course.difficulty ?? "",
       estimatedHours: course.estimatedHours ?? "",
-      state: "published",
+      state: course.state ?? "",
       image: null,
     });
 
@@ -211,13 +207,7 @@ const EditCoursePage = ({ id }: Props) => {
   // ─── Update course mutation ────────────────────────
 
   const updateMut = useMutation({
-    mutationFn: (data: FormData) => {
-      if (!canManageCourse) {
-        throw new Error("Course management is currently unavailable.");
-      }
-
-      const courseId = courseQuery.data?._id;
-
+    mutationFn: (data: CourseUpsertInput) => {
       if (!courseId) {
         throw new Error("Course ID is missing.");
       }
@@ -233,22 +223,10 @@ const EditCoursePage = ({ id }: Props) => {
       });
 
       qc.invalidateQueries({
-        queryKey: ["course", id],
-      });
-
-      qc.invalidateQueries({
-        queryKey: ["course-roadmap", id],
+        queryKey: ["course", courseId],
       });
 
       setEditMode(false);
-
-      if (formValues.slug.trim() && formValues.slug.trim() !== id) {
-        router.replace(
-          `/admin/stem-a-girl/courses/edit/${encodeURIComponent(
-            formValues.slug.trim(),
-          )}`,
-        );
-      }
     },
 
     onError: (error: unknown) => {
@@ -259,13 +237,7 @@ const EditCoursePage = ({ id }: Props) => {
   // ─── Delete course mutation ────────────────────────
 
   const deleteMut = useMutation({
-    mutationFn: (courseId: string) => {
-      if (!canManageCourse) {
-        throw new Error("Course management is currently unavailable.");
-      }
-
-      return deleteCourse(courseId);
-    },
+    mutationFn: deleteCourse,
 
     onSuccess: () => {
       toast.success("Course deleted");
@@ -275,11 +247,7 @@ const EditCoursePage = ({ id }: Props) => {
       });
 
       qc.removeQueries({
-        queryKey: ["course", id],
-      });
-
-      qc.removeQueries({
-        queryKey: ["course-roadmap", id],
+        queryKey: ["course", courseId],
       });
 
       router.push("/admin/stem-a-girl/courses");
@@ -293,8 +261,6 @@ const EditCoursePage = ({ id }: Props) => {
   // ─── Submit course ─────────────────────────────────
 
   const handleSubmit = async () => {
-    if (!canManageCourse) return;
-
     const {
       title,
       description,
@@ -321,24 +287,23 @@ const EditCoursePage = ({ id }: Props) => {
       }
     }
 
-    const formData = new FormData();
-
-    formData.append("title", title.trim());
-
-    formData.append("description", description.trim());
-
-    if (imageValue) {
-      formData.append("image", imageValue);
+    if (state !== "draft" && state !== "published" && state !== "archived") {
+      toast.error("Please select a valid course state");
+      return;
     }
 
-    formData.append("estimatedHours", estimatedHours);
-    formData.append("difficulty", difficulty);
-    formData.append("slug", slug.trim());
-    formData.append("state", state);
+    const payload: CourseUpsertInput = {
+      title: title.trim(),
+      description: description.trim(),
+      slug: slug.trim(),
+      estimatedHours,
+      difficulty,
+      state,
+      modules: sanitizeModules(),
+      ...(imageValue ? { image: imageValue } : {}),
+    };
 
-    formData.append("modules", JSON.stringify(sanitizeModules()));
-
-    updateMut.mutate(formData);
+    updateMut.mutate(payload);
   };
 
   // ─── Loading state ─────────────────────────────────
@@ -381,7 +346,7 @@ const EditCoursePage = ({ id }: Props) => {
               Back to Courses
             </Button>
 
-            {id && (
+            {courseId && (
               <Button
                 onClick={() => courseQuery.refetch()}
                 disabled={courseQuery.isFetching}
@@ -414,7 +379,7 @@ const EditCoursePage = ({ id }: Props) => {
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
-              disabled={!canManageCourse}
+              disabled={updateMut.isPending || deleteMut.isPending}
               onClick={() => setEditMode((v) => !v)}
             >
               {editMode ? "View" : "Edit"}
@@ -423,10 +388,7 @@ const EditCoursePage = ({ id }: Props) => {
             {!editMode && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button
-                    variant="destructive"
-                    disabled={!canManageCourse || deleteMut.isPending}
-                  >
+                  <Button variant="destructive" disabled={deleteMut.isPending}>
                     <Trash2 className="h-4 w-4 mr-2" />
                     Delete
                   </Button>
@@ -446,14 +408,12 @@ const EditCoursePage = ({ id }: Props) => {
 
                     <AlertDialogAction
                       onClick={() => {
-                        const courseId = courseQuery.data?._id;
-
-                        if (courseId && canManageCourse) {
+                        if (courseId) {
                           deleteMut.mutate(courseId);
                         }
                       }}
                       className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                      disabled={!canManageCourse || deleteMut.isPending}
+                      disabled={deleteMut.isPending}
                     >
                       {deleteMut.isPending ? "Deleting…" : "Delete"}
                     </AlertDialogAction>
@@ -621,17 +581,14 @@ const EditCoursePage = ({ id }: Props) => {
             addResource={addResource}
             removeResource={removeResource}
             handleResourceChange={handleResourceChange}
-            isDisabled={!editMode || !canManageCourse}
+            isDisabled={!editMode || updateMut.isPending}
           />
 
           {/* Save changes */}
 
           {editMode && (
             <div className="flex justify-end pt-4">
-              <Button
-                onClick={handleSubmit}
-                disabled={updateMut.isPending || !canManageCourse}
-              >
+              <Button onClick={handleSubmit} disabled={updateMut.isPending}>
                 {updateMut.isPending ? "Saving…" : "Save Changes"}
               </Button>
             </div>

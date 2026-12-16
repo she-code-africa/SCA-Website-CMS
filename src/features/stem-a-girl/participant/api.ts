@@ -1,6 +1,4 @@
-// src/features/stem-a-girl/participants/api.ts
-
-import { api, stemApi } from "@/lib/api/client";
+import { api } from "@/lib/api/client";
 
 import type {
   ParticipantReport,
@@ -8,13 +6,9 @@ import type {
   ParticipantExportParams,
 } from "./report-types";
 
-// Proposed RBAC proxy endpoint.
-// Replace this with the actual endpoint provided
-// by the backend developer.
-const PARTICIPANTS_PATH = "/stem-a-girl/participants";
+const PARTICIPANTS_PATH = "/lms-admin/participants";
 
 // Get participants, summary and pagination
-
 export async function getParticipants(
   params: ParticipantQueryParams = {},
 ): Promise<ParticipantReport> {
@@ -23,8 +17,7 @@ export async function getParticipants(
   });
 }
 
-// Export all matching participants
-
+// Export filtered participants as CSV
 export async function exportParticipants(
   params: ParticipantExportParams = {},
 ): Promise<Blob> {
@@ -34,16 +27,9 @@ export async function exportParticipants(
   });
 }
 
-// Delete a participant
-
+// Permanently delete a participant
 export async function deleteParticipant(learnerId: string): Promise<null> {
   return api.delete<null>(
     `${PARTICIPANTS_PATH}/${encodeURIComponent(learnerId)}`,
   );
-}
-
-// Retained in case another page still uses it
-
-export async function getSAGUsers() {
-  return stemApi.get("/users");
 }

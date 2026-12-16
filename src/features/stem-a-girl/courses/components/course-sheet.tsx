@@ -444,7 +444,7 @@ export function CourseSheet({ open, onOpenChange, mode, courseId }: Props) {
                     )}
                   >
                     {imagePreview ? (
-                      <figure className="w-12 h-12 relative overflow-hidden">
+                      <figure className="w-32 h-32 relative overflow-hidden">
                         <Image
                           fill
                           src={imagePreview}
