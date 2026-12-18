@@ -340,7 +340,7 @@ export default function CoursesPage() {
           ) : paged.length ? (
             paged.map((c) => (
               <button
-                title='Mobile course card'
+                title="Mobile course card"
                 key={c._id}
                 onClick={() => openView(c)}
                 className="text-left w-full"

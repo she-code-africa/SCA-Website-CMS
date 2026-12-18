@@ -17,6 +17,7 @@ import {
   UsersRound,
   Sparkles,
   Settings,
+  Image,
 } from "lucide-react";
 import { PERMISSIONS } from "@/lib/rbac/permissions";
 
@@ -47,6 +48,12 @@ export const adminRoutes: NavItem[] = [
     label: "Team",
     icon: Users,
     path: "/admin/team",
+  },
+  {
+    name: "media",
+    label: "Media",
+    icon: Image,
+    path: "/admin/media",
     permission: PERMISSIONS.VIEW_TEAM,
   },
   {
@@ -163,6 +170,19 @@ export const adminRoutes: NavItem[] = [
         name: "enquiries",
         label: "Enquiries",
         path: "/admin/stem-a-girl/enquiries",
+        // permission: PERMISSIONS.VIEW_IMPACT_STORIES
+      },
+      {
+        name: "participant",
+        label: "Participant",
+        path: "/admin/stem-a-girl/participant",
+        // permission: PERMISSIONS.VIEW_IMPACT_STORIES
+      },
+
+      {
+        name: "consent",
+        label: "Consent",
+        path: "/admin/stem-a-girl/consent",
         // permission: PERMISSIONS.VIEW_IMPACT_STORIES
       },
     ],

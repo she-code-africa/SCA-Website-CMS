@@ -24,7 +24,10 @@ export function getActivityId(course: Course): string {
   const act = course.activity;
   if (!act) return "";
   if (typeof act === "string") return act;
-  return (act as any)._id ?? "";
+  if (typeof act === "object" && "_id" in act) {
+    return typeof act._id === "string" ? act._id : "";
+  }
+  return "";
 }
 
 export function getActivityName(
@@ -36,7 +39,9 @@ export function getActivityName(
   if (typeof act === "string") {
     return activityMap?.get(act) || act;
   }
-  if (typeof act === "object" && "name" in act) return act.name;
+  if (act && typeof act === "object") {
+    return act.title || act.name || "—";
+  }
   return "—";
 }
 
